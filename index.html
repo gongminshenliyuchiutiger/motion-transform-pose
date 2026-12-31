@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Motion Transform Pose — 簡約直覺的 3D 體感變身擺拍攝影棚！全露臉 3D 裝甲、自由擺拍比出指定姿勢觸發 3D 特效、1~12人同框拍照、自由選攝影機與 8 款特效字體。">
+    <title>Motion Transform Pose</title>
+
+    <!-- 字體：8 款精選特效字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&family=Orbitron:wght@600;700;800;900&family=Yuji+Mai&display=swap" rel="stylesheet">
+
+    <!-- 全站唯一圖示庫：Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+
+    <!-- 主樣式表 -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-hero="ironman">
+    <!-- 柔和深空攝影棚極光背景 -->
+    <div class="studio-bg" aria-hidden="true">
+        <div class="studio-orb studio-orb-primary"></div>
+        <div class="studio-orb studio-orb-secondary"></div>
+    </div>
+
+    <!-- 極簡頂部導覽列：一眼看懂「標題 / 開鏡頭 / 選人數 / 音效與指南」 -->
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="brand-group">
+                <span class="brand-badge" aria-hidden="true">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </span>
+                <h1 class="site-title">Motion Transform Pose</h1>
+            </div>
+
+            <div class="header-controls">
+                <!-- 單一明確來源按鈕：開啟鏡頭 / 切回虛擬模特 -->
+                <button type="button" id="btn-camera-toggle" class="clean-pill pill-camera" title="開啟或關閉即時體感鏡頭">
+                    <i class="fa-solid fa-video"></i>
+                    <span id="camera-toggle-label">開啟鏡頭</span>
+                </button>
+
+                <!-- 簡潔 1~12 人拍照人數選單 -->
+                <div class="select-pill" title="選擇 1 至 12 人同時拍照">
+                    <i class="fa-solid fa-people-group"></i>
+                    <select id="select-player-count" class="clean-select" aria-label="選擇拍照人數（1至12人）">
+                        <option value="1" selected>1人</option>
+                        <option value="2">2人</option>
+                        <option value="3">3人</option>
+                        <option value="4">4人</option>
+                        <option value="5">5人</option>
+                        <option value="6">6人</option>
+                        <option value="7">7人</option>
+                        <option value="8">8人</option>
+                        <option value="9">9人</option>
+                        <option value="10">10人</option>
+                        <option value="11">11人</option>
+                        <option value="12">12人</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down select-caret"></i>
+                </div>
+
+                <!-- 攝影機快速選擇（點一下即可選本機/外接任意攝影機） -->
+                <div class="select-pill select-cam-pill" title="選擇要使用的攝影機裝置">
+                    <i class="fa-solid fa-camera"></i>
+                    <select id="select-camera-header" class="clean-select" aria-label="選擇攝影機裝置">
+                        <option value="">自動鏡頭</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down select-caret"></i>
+                </div>
+
+                <button type="button" id="btn-sound-toggle" class="icon-btn" aria-label="切換變身音效開關" title="音效開關">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+                <button type="button" id="btn-help-open" class="icon-btn" aria-label="開啟簡易上手指南" title="使用說明">
+                    <i class="fa-solid fa-circle-question"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 極簡沉浸式攝影棚主區：大舞臺焦點 + 底部清爽兩步操作區 -->
+    <main class="studio-shell">
+        <!-- 主舞臺：純淨取景框，只放最關鍵的輕量浮空狀態 -->
+        <section class="stage-section" aria-label="3D 體感變身擺拍舞臺">
+            <div id="stage-frame" class="stage-frame">
+                <video id="webcam-video" class="hidden-video" playsinline autoplay muted></video>
+                <canvas id="stage-canvas" class="stage-canvas" width="1280" height="720"></canvas>
+
+                <!-- 快門閃光 -->
+                <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
+
+                <!-- 倒數計時 -->
+                <div id="countdown-overlay" class="countdown-overlay hidden" aria-live="assertive">
+                    <span id="countdown-number" class="countdown-number">3</span>
+                    <span class="countdown-caption">
+                        <i class="fa-solid fa-face-smile-beam"></i>
+                        <span>露出笑容 · 擺出喜歡的 POSE！</span>
+                    </span>
+                </div>
+
+                <!-- 舞臺頂部：極簡雙側微透明浮標（不干擾拍照構圖） -->
+                <div class="stage-hud-top">
+                    <div class="hud-left">
+                        <span id="tracking-status-chip" class="minimal-chip">
+                            <i class="fa-solid fa-cube"></i>
+                            <span id="tracking-status-text">3D 示範</span>
+                        </span>
+                        <!-- 只有「比出指定姿勢」時才發光浮現的驚喜特效徽章！ -->
+                        <span id="special-fx-badge" class="special-fx-badge hidden" aria-live="polite">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span id="special-fx-text">3D 必殺特效觸發！</span>
+                        </span>
+                    </div>
+
+                    <div class="hud-right">
+                        <span id="rec-indicator" class="minimal-chip chip-rec hidden">
+                            <i class="fa-solid fa-circle fa-beat-fade"></i>
+                            <strong id="rec-timer">00:00</strong>
+                        </span>
+                        <button type="button" id="btn-upload-bg" class="hud-circle-btn" title="上傳本地照片進行 3D 變身合成">
+                            <i class="fa-solid fa-image"></i>
+                        </button>
+                        <input type="file" id="input-upload-bg" accept="image/*" class="sr-only">
+                        <button type="button" id="btn-flip-mirror" class="hud-circle-btn is-active" title="左右鏡像翻轉">
+                            <i class="fa-solid fa-left-right"></i>
+                        </button>
+                        <button type="button" id="btn-fullscreen" class="hud-circle-btn" title="全螢幕舞臺">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 姿勢跟練浮層（僅在主動開啟姿勢跟練時才顯示） -->
+                <div id="practice-hud" class="practice-hud hidden" aria-live="polite">
+                    <div class="practice-hud-left">
+                        <span class="practice-pill"><i class="fa-solid fa-graduation-cap"></i> 跟練</span>
+                        <div class="practice-info">
+                            <strong id="practice-title">英雄覺醒 · 雙手高舉</strong>
+                            <span id="practice-tip">雙手高舉過頭頂觸發 3D 必殺特效</span>
+                        </div>
+                    </div>
+                    <div class="practice-hud-right">
+                        <div class="practice-progress-box">
+                            <span class="practice-match-label">達標 <strong id="practice-progress-val">0%</strong></span>
+                            <div class="practice-bar"><div id="practice-bar-fill" class="practice-bar-fill"></div></div>
+                        </div>
+                        <button type="button" id="btn-practice-next" class="practice-mini-btn" title="下一招">
+                            <i class="fa-solid fa-forward-step"></i>
+                        </button>
+                        <button type="button" id="btn-practice-stop" class="practice-mini-btn btn-stop-practice" title="關閉跟練">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 姿勢達標慶祝橫幅 -->
+                <div id="pose-perfect-banner" class="pose-perfect-banner hidden" aria-hidden="true">
+                    <i class="fa-solid fa-award"></i>
+                    <span>POSE PERFECT！特效成功觸發！</span>
+                </div>
+
+                <!-- 虛擬模特專屬：底部輕量姿勢測試膠囊（平時預設「自由站姿」，可試點指定姿勢看 3D 特效） -->
+                <div id="demo-pose-strip" class="floating-pose-strip" aria-label="試擺姿勢查看 3D 特效">
+                    <button type="button" class="float-pose-btn is-active" data-demo-pose="idle">
+                        <i class="fa-solid fa-face-smile"></i><span>自由擺拍</span>
+                    </button>
+                    <button type="button" class="float-pose-btn" data-demo-pose="hero_up">
+                        <i class="fa-solid fa-hand-fist"></i><span>雙手高舉</span>
+                    </button>
+                    <button type="button" class="float-pose-btn" data-demo-pose="power_spread">
+                        <i class="fa-solid fa-arrows-left-right-to-line"></i><span>雙臂展開</span>
+                    </button>
+                    <button type="button" class="float-pose-btn" data-demo-pose="sky_point">
+                        <i class="fa-solid fa-wand-sparkles"></i><span>單手指天</span>
+                    </button>
+                    <button type="button" class="float-pose-btn" data-demo-pose="cross_chest">
+                        <i class="fa-solid fa-shield-halved"></i><span>胸前交叉</span>
+                    </button>
+                    <button type="button" class="float-pose-btn" data-demo-pose="kame_charge">
+                        <i class="fa-solid fa-sun"></i><span>雙掌集氣</span>
+                    </button>
+                </div>
+
+                <div id="stage-loader" class="stage-loader hidden">
+                    <i class="fa-solid fa-spinner fa-spin-pulse"></i>
+                    <span id="stage-loader-text">正在啟動攝影機與 3D 追蹤...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 底部極簡控制區：只分「挑角色」＋「按拍照／錄影」兩行 -->
+        <section class="minimal-dock" aria-label="變身角色與拍攝按鈕">
+            <!-- 多人模式（2~12人）才自動顯示的精巧玩家列 -->
+            <div id="player-slots-wrap" class="player-slots-bar hidden" aria-label="各玩家獨立選角">
+                <div id="player-slots-grid" class="player-slots-strip"></div>
+                <button type="button" id="btn-random-hero" class="mini-shuffle-btn" title="全員隨機換裝">
+                    <i class="fa-solid fa-shuffle"></i>
+                    <span>全員隨機</span>
+                </button>
+            </div>
+
+            <!-- 8 大 3D 英雄極簡單排轉盤 -->
+            <div class="hero-strip-wrap">
+                <div id="hero-grid" class="hero-carousel" role="radiogroup" aria-label="選擇 3D 變身英雄"></div>
+            </div>
+
+            <!-- 一句超簡短「比出哪個姿勢有驚喜特效」提示 -->
+            <p id="hero-pose-instruction" class="simple-trigger-hint">
+                自由擺拍即可穿戴 3D 裝甲；比出「雙臂展開」或「雙手高舉」觸發 3D 離子衝擊炮！
+            </p>
+
+            <!-- 核心拍攝列：左 2 顆工具鍵 ｜ 中央拍照與錄影 ｜ 右相簿 -->
+            <div class="action-bar">
+                <div class="action-left">
+                    <button type="button" class="soft-pill-btn" data-open-drawer="text">
+                        <i class="fa-solid fa-font"></i>
+                        <span>文字與字體</span>
+                    </button>
+                    <button type="button" class="soft-pill-btn" data-open-drawer="tutorial">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>教學與設定</span>
+                    </button>
+                </div>
+
+                <div class="action-center">
+                    <button type="button" id="btn-timer-mode" class="aux-circle-btn" title="切換倒數自拍（即時 / 3秒 / 5秒）">
+                        <i class="fa-solid fa-stopwatch"></i>
+                        <span id="timer-mode-label">即時</span>
+                    </button>
+
+                    <button type="button" id="btn-take-photo" class="shutter-btn" aria-label="拍攝 3D 變身照片" title="拍照（空白鍵）">
+                        <span class="shutter-core"><i class="fa-solid fa-camera"></i></span>
+                        <span>拍照</span>
+                    </button>
+
+                    <button type="button" id="btn-record-video" class="record-btn" aria-label="開始或停止錄影" title="錄製 3D 變身短片">
+                        <span class="record-core"><i id="record-btn-icon" class="fa-solid fa-video"></i></span>
+                        <span id="record-btn-label">錄影</span>
+                    </button>
+                </div>
+
+                <div class="action-right">
+                    <button type="button" id="btn-latest-preview" class="latest-thumb-btn hidden" title="檢視最新作品">
+                        <img id="latest-thumb-img" src="" alt="最新作品縮圖">
+                    </button>
+                    <button type="button" id="btn-open-gallery-dock" class="soft-pill-btn" title="開啟作品藝廊">
+                        <i class="fa-solid fa-photo-film"></i>
+                        <span>相簿 <strong id="dock-gallery-count">0</strong></span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 滑出式極簡毛玻璃抽屜（文字字體 / 姿勢教學 / 鏡頭與進階設定 全收於此不雜亂） -->
+    <div id="drawer-scrim" class="drawer-scrim hidden" aria-hidden="true"></div>
+    <aside id="studio-drawer" class="studio-drawer" aria-label="特效文字、姿勢教學與攝影棚設定" aria-hidden="true">
+        <div class="drawer-handle" aria-hidden="true"></div>
+
+        <div class="drawer-header">
+            <div class="drawer-tabs" role="tablist">
+                <button type="button" class="drawer-tab is-active" data-tab="text" role="tab" aria-selected="true">
+                    <i class="fa-solid fa-font"></i><span>文字字體</span>
+                </button>
+                <button type="button" class="drawer-tab" data-tab="tutorial" role="tab" aria-selected="false">
+                    <i class="fa-solid fa-person-chalkboard"></i><span>姿勢教學</span>
+                </button>
+                <button type="button" class="drawer-tab" data-tab="studio" role="tab" aria-selected="false">
+                    <i class="fa-solid fa-sliders"></i><span>鏡頭設定</span>
+                </button>
+            </div>
+            <button type="button" id="btn-close-drawer" class="drawer-close-btn" aria-label="關閉抽屜">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="drawer-body">
+            <!-- 分頁 1：特效文字、8 款字體、相框與吉祥物合拍 -->
+            <div id="tab-panel-text" class="tab-content is-active" role="tabpanel">
+                <div class="control-block">
+                    <div class="control-row-between">
+                        <label for="input-fx-text" class="control-label">
+                            <i class="fa-solid fa-comment-dots"></i><span>合影特效文字</span>
+                        </label>
+                        <label class="switch-inline">
+                            <input type="checkbox" id="toggle-fx-text" checked>
+                            <span class="switch-slider"></span>
+                            <span class="switch-text">顯示</span>
+                        </label>
+                    </div>
+                    <div class="input-with-btn">
+                        <input type="text" id="input-fx-text" class="neon-input" maxlength="26" value="I AM IRON HERO!" placeholder="輸入合影臺詞...">
+                        <button type="button" id="btn-random-slogan" class="square-action-btn" title="隨機臺詞">
+                            <i class="fa-solid fa-dice"></i>
+                        </button>
+                    </div>
+                    <div class="quick-slogan-chips" id="quick-slogan-chips"></div>
+                </div>
+
+                <div class="control-block">
+                    <span class="control-label">
+                        <i class="fa-solid fa-spell-check"></i><span>特效字體（8款）</span>
+                    </span>
+                    <div class="font-chip-grid" id="text-font-grid">
+                        <button type="button" class="font-chip is-active" data-text-font="sans" style="font-family: 'Noto Sans TC', sans-serif;">
+                            <i class="fa-solid fa-font"></i><span>經典粗黑</span>
+                        </button>
+                        <button type="button" class="font-chip" data-text-font="comic_heavy" style="font-family: 'Dela Gothic One', 'Noto Sans TC', sans-serif;">
+                            <i class="fa-solid fa-burst"></i><span>漫畫超粗</span>
+                        </button>
+                        <button type="button" class="font-chip" data-text-font="brush" style="font-family: 'Yuji Mai', 'Noto Serif TC', serif;">
+                            <i class="fa-solid fa-paintbrush"></i><span>豪邁書法</span>
+                        </button>
+                        <button type="button" class="font-chip" data-text-font="cute" style="font-family: 'Hachi Maru Pop', 'Noto Sans TC', cursive;">
+                            <i class="fa-solid fa-heart"></i><span>可愛手寫</span>
+                        </button>
+                        <button type="button" class="font-chip" data-text-font="pixel" style="font-family: 'DotGothic16', monospace;">
+                            <i class="fa-solid fa-gamepad"></i><span>復古像素</span>
+                        </button>
+                        <button type="button" class="font-chip" data-text-font="sci_fi" style="font-family: 'Orbitron', 'Noto Sans TC', sans-serif;">
+                            <i class="fa-solid fa-microchip"></i><span>科幻機甲</span>
+                        </button>
+                        <button type="button" class="font-chip" data-text-font="poster" style="font-family: 'Bangers', 'Dela Gothic One', cursive;">
+                            <i class="fa-solid fa-bolt"></i><span>美漫海報</span>
+                        </button>
+                        <button type="button" class="font-chip" data-text-font="serif" style="font-family: 'Noto Serif TC', serif;">
+                            <i class="fa-solid fa-film"></i><span>史詩明體</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <span class="control-label"><i class="fa-solid fa-palette"></i><span>文字美術樣式</span></span>
+                    <div class="style-chip-grid" id="text-style-grid">
+                        <button type="button" class="style-chip is-active" data-text-style="comic"><i class="fa-solid fa-burst"></i><span>漫畫爆炸</span></button>
+                        <button type="button" class="style-chip" data-text-style="cyber"><i class="fa-solid fa-microchip"></i><span>賽博霓虹</span></button>
+                        <button type="button" class="style-chip" data-text-style="gold"><i class="fa-solid fa-crown"></i><span>黃金英雄</span></button>
+                        <button type="button" class="style-chip" data-text-style="magic"><i class="fa-solid fa-wand-magic-sparkles"></i><span>星光魔法</span></button>
+                        <button type="button" class="style-chip" data-text-style="beast"><i class="fa-solid fa-fire"></i><span>狂暴衝擊</span></button>
+                        <button type="button" class="style-chip" data-text-style="stamp"><i class="fa-solid fa-stamp"></i><span>熱血印章</span></button>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <div class="control-row-between">
+                        <label for="slider-text-size" class="control-label"><i class="fa-solid fa-text-height"></i><span>文字大小</span></label>
+                        <span id="text-size-val" class="val-badge">100%</span>
+                    </div>
+                    <input type="range" id="slider-text-size" class="neon-slider" min="60" max="160" value="100">
+                    <div class="pos-preset-row">
+                        <button type="button" class="mini-pos-btn" data-text-pos="top"><i class="fa-solid fa-arrow-up"></i><span>上方</span></button>
+                        <button type="button" class="mini-pos-btn is-active" data-text-pos="bottom"><i class="fa-solid fa-arrow-down"></i><span>下方</span></button>
+                        <button type="button" class="mini-pos-btn" data-text-pos="topleft"><i class="fa-solid fa-align-left"></i><span>左上</span></button>
+                        <button type="button" class="mini-pos-btn" data-text-pos="topright"><i class="fa-solid fa-align-right"></i><span>右上</span></button>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <span class="control-label"><i class="fa-solid fa-crop-simple"></i><span>合影相框</span></span>
+                    <div class="style-chip-grid" id="frame-style-grid">
+                        <button type="button" class="style-chip is-active" data-frame="none"><i class="fa-solid fa-ban"></i><span>純淨無框</span></button>
+                        <button type="button" class="style-chip" data-frame="cyber_hud"><i class="fa-solid fa-crosshairs"></i><span>戰術 HUD</span></button>
+                        <button type="button" class="style-chip" data-frame="comic_cover"><i class="fa-solid fa-book-open"></i><span>英雄漫畫</span></button>
+                        <button type="button" class="style-chip" data-frame="magazine"><i class="fa-solid fa-newspaper"></i><span>潮流封面</span></button>
+                        <button type="button" class="style-chip" data-frame="polaroid"><i class="fa-solid fa-camera-retro"></i><span>拍立得</span></button>
+                        <button type="button" class="style-chip" data-frame="magical"><i class="fa-solid fa-star"></i><span>星辰邊框</span></button>
+                    </div>
+                </div>
+
+                <div class="control-block highlight-box">
+                    <div class="control-row-between">
+                        <span class="control-label"><i class="fa-solid fa-paw"></i><span>吉祥物入鏡一起合影</span></span>
+                        <label class="switch-inline">
+                            <input type="checkbox" id="toggle-mascot-photo" checked>
+                            <span class="switch-slider"></span>
+                            <span class="switch-text">合拍</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分頁 2：指定姿勢觸發特效教學教室 -->
+            <div id="tab-panel-tutorial" class="tab-content" role="tabpanel">
+                <p class="tutorial-intro-note">
+                    <i class="fa-solid fa-face-smile-beam"></i>
+                    <span>平常可自由擺任何喜歡的姿勢拍照；只要比出以下指定姿勢，就會觸發炫酷 3D 必殺特效！</span>
+                </p>
+
+                <div class="coach-stage-card">
+                    <div class="coach-canvas-wrap">
+                        <canvas id="coach-demo-canvas" width="320" height="175" aria-label="姿勢教學分解動畫"></canvas>
+                        <span id="coach-badge-tag" class="coach-badge-tag"><i class="fa-solid fa-graduation-cap"></i><span>動作示範</span></span>
+                    </div>
+                    <div class="coach-detail-body">
+                        <div class="coach-title-row">
+                            <h3 id="coach-pose-title" class="coach-pose-title">英雄覺醒 · 雙手高舉</h3>
+                            <span id="coach-done-pill" class="coach-done-pill hidden"><i class="fa-solid fa-check-double"></i><span>已學會</span></span>
+                        </div>
+                        <ol id="coach-steps-list" class="coach-steps-list"></ol>
+                        <div class="coach-best-for">
+                            <i class="fa-solid fa-star"></i>
+                            <span id="coach-best-heroes">推薦角色：全英雄 / 超級賽亞人 / 鋼鐵人</span>
+                        </div>
+                        <div class="coach-action-row">
+                            <button type="button" id="btn-start-practice" class="coach-primary-btn">
+                                <i class="fa-solid fa-bullseye"></i>
+                                <span id="btn-practice-label">啟動舞臺跟練</span>
+                            </button>
+                            <button type="button" id="btn-coach-preview-on-stage" class="coach-secondary-btn">
+                                <i class="fa-solid fa-play"></i><span>現場示範</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <div class="control-row-between">
+                        <span class="control-label"><i class="fa-solid fa-list-check"></i><span>六大特效觸發姿勢</span></span>
+                        <span id="tutorial-mastery-badge" class="val-badge">0 / 6 已達標</span>
+                    </div>
+                    <div id="tutorial-lesson-list" class="tutorial-lesson-list"></div>
+                </div>
+            </div>
+
+            <!-- 分頁 3：攝影機、露臉模式與進階微調 -->
+            <div id="tab-panel-studio" class="tab-content" role="tabpanel">
+                <div class="control-block">
+                    <div class="control-row-between">
+                        <label for="select-camera-drawer" class="control-label"><i class="fa-solid fa-video"></i><span>選擇攝影機裝置</span></label>
+                        <button type="button" id="btn-refresh-cameras-drawer" class="mini-refresh-btn">
+                            <i class="fa-solid fa-rotate"></i><span>重新偵測</span>
+                        </button>
+                    </div>
+                    <div class="select-drawer-box">
+                        <i class="fa-solid fa-camera select-prefix-icon"></i>
+                        <select id="select-camera-drawer" class="clean-select clean-select-full" aria-label="設定內的攝影機選擇">
+                            <option value="">自動鏡頭</option>
+                        </select>
+                        <i class="fa-solid fa-chevron-down select-caret"></i>
+                    </div>
+                    <p id="camera-device-hint" class="setting-hint">支援內建鏡頭、外接 USB 攝影機與虛擬鏡頭。</p>
+                </div>
+
+                <div class="control-block">
+                    <span class="control-label"><i class="fa-solid fa-people-group"></i><span>快速切換人數（1～12人）</span></span>
+                    <div class="quick-count-grid">
+                        <button type="button" class="quick-count-btn is-active" data-quick-count="1">1人</button>
+                        <button type="button" class="quick-count-btn" data-quick-count="2">2人</button>
+                        <button type="button" class="quick-count-btn" data-quick-count="4">4人</button>
+                        <button type="button" class="quick-count-btn" data-quick-count="6">6人</button>
+                        <button type="button" class="quick-count-btn" data-quick-count="8">8人</button>
+                        <button type="button" class="quick-count-btn" data-quick-count="12">12人</button>
+                    </div>
+                </div>
+
+                <div class="control-block highlight-box face-box">
+                    <div class="control-row-between">
+                        <span class="control-label"><i class="fa-solid fa-face-smile-beam"></i><span>全露臉 3D 開面裝甲</span></span>
+                        <label class="switch-inline">
+                            <input type="checkbox" id="toggle-face-clear" checked>
+                            <span class="switch-slider"></span>
+                            <span class="switch-text">開啟</span>
+                        </label>
+                    </div>
+                    <p class="setting-hint">預設開啟，完整露出五官與笑容；關閉則切換為經典全覆 3D 面罩。</p>
+                </div>
+
+                <div class="control-block">
+                    <span class="control-label"><i class="fa-solid fa-sliders"></i><span>顯示與拍攝輔助</span></span>
+                    <div class="toggle-card-grid">
+                        <label class="toggle-card">
+                            <input type="checkbox" id="toggle-player-badges" checked>
+                            <span class="toggle-card-ui"><i class="fa-solid fa-tag"></i><span>多人名牌</span></span>
+                        </label>
+                        <label class="toggle-card">
+                            <input type="checkbox" id="toggle-auto-snap">
+                            <span class="toggle-card-ui"><i class="fa-solid fa-crosshairs"></i><span>招式自動拍</span></span>
+                        </label>
+                        <label class="toggle-card">
+                            <input type="checkbox" id="toggle-skeleton">
+                            <span class="toggle-card-ui"><i class="fa-solid fa-diagram-project"></i><span>骨架感應線</span></span>
+                        </label>
+                        <label class="toggle-card">
+                            <input type="checkbox" id="toggle-timestamp">
+                            <span class="toggle-card-ui"><i class="fa-solid fa-calendar-day"></i><span>日期浮水印</span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <div class="control-row-between">
+                        <label for="slider-fx-intensity" class="control-label"><i class="fa-solid fa-bolt-lightning"></i><span>3D 特效強度</span></label>
+                        <span id="fx-intensity-val" class="val-badge">100%</span>
+                    </div>
+                    <input type="range" id="slider-fx-intensity" class="neon-slider" min="40" max="150" value="100">
+                </div>
+
+                <div class="control-block">
+                    <div class="control-row-between">
+                        <label for="slider-volume" class="control-label"><i class="fa-solid fa-volume-high"></i><span>音效音量</span></label>
+                        <span id="volume-val" class="val-badge">75%</span>
+                    </div>
+                    <input type="range" id="slider-volume" class="neon-slider" min="0" max="100" value="75">
+                </div>
+
+                <div class="control-block">
+                    <button type="button" id="btn-trigger-burst" class="secondary-wide-btn">
+                        <i class="fa-solid fa-burst"></i><span>立即試放一次 3D 特效大招</span>
+                    </button>
+                    <button type="button" id="btn-reset-positions" class="secondary-wide-btn">
+                        <i class="fa-solid fa-rotate-left"></i><span>重設文字、吉祥物與站位</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 頁尾：FB 粉絲專頁 ICON 置於 Copyright © Liyuchiutiger Gongminshen 上方 -->
+    <footer class="site-footer">
+        <div class="footer-social">
+            <a
+                href="https://www.facebook.com/happyliyuchilltiger/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="fb-fanpage-link"
+                aria-label="前往快樂鯉魚秋老虎 Facebook 粉絲專頁"
+            >
+                <i class="fa-brands fa-facebook"></i>
+                <span>快樂鯉魚秋老虎</span>
+                <i class="fa-solid fa-arrow-up-right-from-square fb-external-icon"></i>
+            </a>
+        </div>
+        <p class="footer-copyright">Copyright © Liyuchiutiger Gongminshen</p>
+    </footer>
+
+    <!-- 左下角可自由拖曳吉祥物（懸停霓虹彩色發光抖動，可移動到頁面任何位置） -->
+    <div
+        id="mascot-widget"
+        class="mascot-widget"
+        role="button"
+        tabindex="0"
+        aria-label="LiyuChillGuy 吉祥物，懸停會霓虹彩色發光抖動，按住可移動到任何位置，雙擊可回到左下角"
+        title="按住拖曳移動位置 · 雙擊返回左下角"
+    >
+        <div class="mascot-tooltip" aria-hidden="true">
+            <i class="fa-solid fa-up-down-left-right"></i>
+            <span>可拖曳移動</span>
+        </div>
+        <img
+            src="image/LiyuChillGuy.svg"
+            alt="LiyuChillGuy 吉祥物"
+            class="mascot-image"
+            draggable="false"
+        >
+    </div>
+
+    <!-- 作品藝廊 Modal -->
+    <div id="gallery-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
+        <div class="modal-card gallery-card">
+            <div class="modal-head">
+                <h2 id="gallery-modal-title" class="modal-title">
+                    <i class="fa-solid fa-photo-film"></i><span>作品藝廊</span>
+                </h2>
+                <div class="modal-head-actions">
+                    <button type="button" id="btn-clear-gallery" class="mini-danger-btn hidden">
+                        <i class="fa-solid fa-trash-can"></i><span>清空全部</span>
+                    </button>
+                    <button type="button" id="btn-close-gallery" class="modal-close" aria-label="關閉藝廊">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="gallery-empty" class="gallery-empty">
+                <i class="fa-solid fa-camera-retro"></i>
+                <p>還沒有作品！快選個 3D 英雄按下「拍照」或「錄影」吧！</p>
+            </div>
+            <div id="gallery-grid" class="gallery-grid"></div>
+        </div>
+    </div>
+
+    <!-- 作品預覽 Lightbox -->
+    <div id="lightbox-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+        <div class="modal-card lightbox-card">
+            <div class="modal-head">
+                <h2 id="lightbox-title" class="modal-title">
+                    <i class="fa-solid fa-photo-film"></i><span id="lightbox-label">作品預覽</span>
+                </h2>
+                <button type="button" id="btn-close-lightbox" class="modal-close" aria-label="關閉預覽">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="lightbox-media-wrap" class="lightbox-media-wrap"></div>
+            <div class="lightbox-actions">
+                <button type="button" id="btn-lightbox-download" class="primary-glow-btn">
+                    <i class="fa-solid fa-download"></i><span>下載作品</span>
+                </button>
+                <button type="button" id="btn-lightbox-delete" class="secondary-danger-btn">
+                    <i class="fa-solid fa-trash"></i><span>刪除</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 簡易三步上手說明 Modal -->
+    <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+        <div class="modal-card help-card">
+            <div class="modal-head">
+                <h2 id="help-modal-title" class="modal-title">
+                    <i class="fa-solid fa-book-open"></i><span>三步驟輕鬆上手</span>
+                </h2>
+                <button type="button" id="btn-close-help" class="modal-close" aria-label="關閉說明">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <ul class="help-list">
+                <li>
+                    <i class="fa-solid fa-1"></i>
+                    <div>
+                        <strong>挑人數與 3D 英雄（最高 12 人）</strong>
+                        <p>在頂部選擇 1～12 人並開啟鏡頭（可自由選擇外接或內建攝影機），下方直接點選想穿的 3D 全露臉開面裝甲。</p>
+                    </div>
+                </li>
+                <li>
+                    <i class="fa-solid fa-2"></i>
+                    <div>
+                        <strong>自由擺自己喜歡的 POSE，比對姿勢驚喜放 3D 大招</strong>
+                        <p>平時怎麼擺拍都可以，3D 裝甲會穩穩跟著你且完整露臉；若剛好比出角色指定姿勢（如舉手、展開雙臂、指天、集氣），立刻引爆炫目 3D 必殺特效！</p>
+                    </div>
+                </li>
+                <li>
+                    <i class="fa-solid fa-3"></i>
+                    <div>
+                        <strong>加 8 款特效字體，一鍵拍照或錄影</strong>
+                        <p>點「文字與字體」切換 8 款字體與美術框，也能直接拖曳文字與合影吉祥物位置，按空白鍵或大圓鈕即可拍下高畫質 3D 變身照！</p>
+                    </div>
+                </li>
+            </ul>
+            <div class="modal-actions">
+                <button type="button" id="btn-help-ok" class="primary-glow-btn">
+                    <i class="fa-solid fa-check"></i><span>知道了，開始拍照！</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 浮動輕量 Toast -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Three.js WebGL 真 3D 裝甲渲染引擎（透過穩定 cdnjs 載入） -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <!-- AI 骨架追蹤（非阻塞載入，優雅降級） -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.22.0/dist/tfjs-core.min.js" crossorigin="anonymous" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter@4.22.0/dist/tfjs-converter.min.js" crossorigin="anonymous" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.22.0/dist/tfjs-backend-webgl.min.js" crossorigin="anonymous" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js" crossorigin="anonymous" defer></script>
+
+    <!-- 系統核心模組 -->
+    <script src="js/audio-engine.js"></script>
+    <script src="js/mascot.js"></script>
+    <script src="js/pose-tracker.js"></script>
+    <script src="js/hero-3d-engine.js"></script>
+    <script src="js/transform-effects.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
